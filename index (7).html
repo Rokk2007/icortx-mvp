@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iCortx Enterprise - 3D Animated Governance</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Public+Sans:wght@400;700;900&display=swap');
+
+        :root {
+            --primary: #0084ff;
+            --accent: #ff4d4d;
+            --bg: #030305;
+            --panel: #0d0d10;
+            --text: #ffffff;
+            --text-dim: #a0a0aa;
+            --border: #27272a;
+            --success: #00ffbd;
+            --warning: #ffb300;
+            --danger: #ff3d00;
+        }
+
+        body {
+            font-family: 'Public Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            font-size: 20px;
+        }
+
+        /* Sidebar UI */
+        .sidebar {
+            width: 400px;
+            background: var(--panel);
+            border-right: 2px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 40px;
+            z-index: 100;
+        }
+
+        .brand { font-size: 38px; font-weight: 900; margin-bottom: 60px; color: white; letter-spacing: -2px; }
+        .brand span { color: var(--primary); text-shadow: 0 0 20px var(--primary); }
+
+        .nav-item {
+            padding: 24px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: 0.4s;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+        }
+        .nav-item.active { background: rgba(0, 132, 255, 0.1); border-color: var(--primary); }
+
+        /* Main Workspace */
+        .main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 500px;
+            grid-template-rows: 110px 1fr 350px;
+        }
+
+        header {
+            grid-column: span 2;
+            padding: 0 60px;
+            background: #0d0d10;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* 3D Simulation Stage */
+        .stage {
+            grid-column: 1;
+            grid-row: 2;
+            padding: 50px;
+            background: #000;
+            perspective: 1500px; /* Enhanced Perspective */
+            position: relative;
+            overflow: hidden;
+        }
+
+        .canvas-area {
+            width: 100%;
+            height: 100%;
+            border-radius: 40px;
+            position: relative;
+            background: #0a0a0c;
+            transform: rotateX(25deg); /* Professional 3D Tilt */
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.9);
+        }
+
+        /* Perspective Grid */
+        .canvas-area::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: 
+                linear-gradient(rgba(0, 132, 255, 0.1) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(0, 132, 255, 0.1) 2px, transparent 2px);
+            background-size: 100px 100px;
+            transform: perspective(500px) rotateX(45deg);
+            pointer-events: none;
+        }
+
+        /* Cinematic Entity Movement */
+        .entity { 
+            position: absolute; 
+            transition: all 6s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 30px 40px rgba(0,0,0,0.8));
+            z-index: 10;
+        }
+
+        /* 3D Model Specific Animations */
+        .wheel-spin { animation: spin 2s linear infinite; transform-origin: center; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .arm-idle { animation: oscillate 4s ease-in-out infinite; transform-origin: left center; }
+        @keyframes oscillate { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+
+        /* Pathing Visual */
+        .path-line {
+            position: absolute;
+            height: 4px;
+            background: repeating-linear-gradient(90deg, var(--primary), var(--primary) 10px, transparent 10px, transparent 20px);
+            opacity: 0.3;
+            transform-origin: left center;
+            z-index: 5;
+            display: none;
+        }
+
+        /* Sensor Visuals */
+        .lidar-beam {
+            position: absolute;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle at center, rgba(0, 132, 255, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            display: none;
+            mix-blend-mode: screen;
+            z-index: 8;
+        }
+
+        .scan-pulse {
+            position: absolute;
+            width: 100%; height: 100%;
+            background: conic-gradient(from 0deg, var(--primary) 0deg, transparent 45deg);
+            animation: rotate 4s linear infinite;
+            border-radius: 50%;
+        }
+
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Panels */
+        .auth-panel {
+            grid-column: 2;
+            background: var(--panel);
+            border-left: 2px solid var(--border);
+            padding: 50px;
+            overflow-y: auto;
+        }
+
+        .label-3d { 
+            font-size: 16px; 
+            text-transform: uppercase; 
+            color: var(--primary); 
+            font-weight: 800; 
+            letter-spacing: 3px; 
+            margin-bottom: 30px; 
+            display: block;
+        }
+
+        .meta-card {
+            background: #18181b;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Intercept UI */
+        #intercept-screen {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.98);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        .intercept-v3 {
+            background: #0d0d0f;
+            width: 850px;
+            padding: 80px;
+            border-radius: 40px;
+            border: 2px solid var(--primary);
+            text-align: center;
+            box-shadow: 0 0 150px rgba(0, 132, 255, 0.3);
+        }
+
+        .btn-v3 {
+            width: 100%;
+            padding: 30px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: 900;
+            margin-top: 25px;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-v3-primary { background: var(--primary); color: white; }
+        .btn-v3-danger { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand">i<span>Cortx</span></div>
+        <div class="nav-item active" id="nav-cobot" onclick="loadScenario('cobot')">
+            <h4>3D Cobot Active</h4>
+            <p>Predictive Arm Articulation</p>
+        </div>
+        <div class="nav-item" id="nav-vehicle" onclick="loadScenario('vehicle')">
+            <h4>Urban AV Glide</h4>
+            <p>Level 4 Trajectory Analysis</p>
+        </div>
+        <div class="nav-item" id="nav-logistics" onclick="loadScenario('logistics')">
+            <h4>Logistics AMR</h4>
+            <p>Fleet Fulfillment Logic</p>
+        </div>
+
+        <div style="margin-top: auto; opacity: 0.5; font-size: 14px; line-height: 1.6;">
+            PATENTS PROTECTED:<br>
+            US12340395B2 (Decision Intercept)<br>
+            US12086834B2 (Metadata Tagging)
+        </div>
+    </div>
+
+    <div class="main">
+        <header>
+            <div id="active-title" style="font-size: 32px; font-weight: 900;">3D Cobot Active</div>
+            <div style="background: rgba(0, 255, 189, 0.1); color: var(--success); padding: 12px 30px; border-radius: 50px; border: 2px solid var(--success); font-weight: 900; font-size: 14px;">
+                DECISION LAYER: ACTIVE
+            </div>
+        </header>
+
+        <div class="stage">
+            <div class="canvas-area" id="sim-canvas"></div>
+            <div id="sensor-system" class="lidar-beam"><div class="scan-pulse"></div></div>
+            <div id="path-visual" class="path-line"></div>
+        </div>
+
+        <div class="auth-panel">
+            <span class="label-3d">Authorization Logic Gates</span>
+            <div id="auth-viz"></div>
+            <span class="label-3d" style="margin-top: 60px;">Sensed Metadata Stack</span>
+            <div id="meta-stack"></div>
+        </div>
+
+        <div class="log-panel" style="grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr 1fr; background: #08080a; padding: 40px; border-top: 2px solid var(--border);">
+            <div>
+                <span class="label-3d" style="font-size: 14px;">Inference Stream</span>
+                <div id="inf-log" style="height: 200px; overflow-y: auto; font-family: 'JetBrains Mono'; font-size: 16px;"></div>
+            </div>
+            <div>
+                <span class="label-3d" style="font-size: 14px;">Decision Ledger</span>
+                <div id="auth-log" style="height: 200px; overflow-y: auto; font-family: 'JetBrains Mono'; font-size: 16px;"></div>
+            </div>
+            <div style="padding-left: 40px;">
+                <span class="label-3d" style="font-size: 14px;">Mesh Status</span>
+                <div style="line-height: 2.5; font-family: 'JetBrains Mono'; font-size: 16px;">
+                    Integrity: <span style="color: var(--success)">VERIFIED</span><br>
+                    Governance: <span style="color: var(--primary)">ACTIVE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="intercept-screen">
+        <div class="intercept-v3">
+            <div style="font-weight: 900; color: var(--accent); letter-spacing: 5px; margin-bottom: 20px; font-size: 16px;">ICORTX INTERCEPT: ACTUATION SUSPENDED</div>
+            <h2 id="intercept-header" style="font-size: 48px; margin: 0 0 20px;">Safety Boundary Violation</h2>
+            <p id="intercept-text" style="font-size: 24px; color: #aaa; margin-bottom: 40px;"></p>
+            <div id="intercept-tags" style="margin-bottom: 50px;"></div>
+            <button class="btn-v3 btn-v3-primary" onclick="resolve(true)">Authorize Secure Override</button>
+            <button class="btn-v3 btn-v3-danger" onclick="resolve(false)">Emergency System Halt</button>
+        </div>
+    </div>
+
+    <script>
+        const scenarioConfig = {
+            cobot: {
+                name: "3D Cobot Active",
+                mainEntity: { id: 'cobot', svg: `
+                    <svg width="200" height="200" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="18" fill="#3f3f46" stroke="#f2cf07" stroke-width="4"/>
+                        <g id="arm-group" class="arm-idle">
+                            <rect x="50" y="44" width="60" height="12" rx="6" fill="#71717a" stroke="#18181b" stroke-width="1"/>
+                            <circle cx="110" cy="50" r="8" fill="#f2cf07"/>
+                        </g>
+                    </svg>`, pos: [40, 20], targetPos: [40, 50] },
+                hazard: { id: 'worker', svg: `
+                    <svg width="100" height="100" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="20" fill="rgba(255, 77, 77, 0.2)" stroke="#ff4d4d" stroke-width="2">
+                            <animate attributeName="r" values="20;30;20" dur="2s" repeatCount="indefinite" />
+                        </circle>
+                        <circle cx="50" cy="30" r="10" fill="#ff4d4d"/>
+                        <path d="M50 40 L65 80 L35 80 Z" fill="#ff4d4d"/>
+                    </svg>`, pos: [40, 70] },
+                meta: { proximity: "0.42m", threshold: "1.50m", intent: "ROTATION", safety_mode: "COLLABORATIVE" },
+                desc: "Predictive articulation path intersects with human operator volume. Governance intercept active."
+            },
+            vehicle: {
+                name: "Urban AV Glide",
+                mainEntity: { id: 'car', svg: `
+                    <svg width="250" height="120" viewBox="0 0 200 100">
+                        <rect x="10" y="20" width="180" height="60" rx="15" fill="#18181b" stroke="#0084ff" stroke-width="4"/>
+                        <circle cx="40" cy="85" r="12" fill="#333" class="wheel-spin"/>
+                        <circle cx="160" cy="85" r="12" fill="#333" class="wheel-spin"/>
+                        <rect x="150" y="35" width="30" height="30" rx="5" fill="rgba(0,132,255,0.3)"/>
+                    </svg>`, pos: [60, 5], targetPos: [60, 60] },
+                hazard: { id: 'ped', svg: `
+                    <svg width="80" height="80" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="25" fill="#f5a623" opacity="0.6"/>
+                        <path d="M50 20 L50 80 M30 50 L70 50" stroke="white" stroke-width="4"/>
+                    </svg>`, pos: [55, 80] },
+                meta: { collision_prob: "88%", braking_force: "MAX", visibility: "LOW", object: "PEDESTRIAN" },
+                desc: "High-risk collision detected. Model requested braking override. Intercepting for human authorization."
+            },
+            logistics: {
+                name: "Logistics AMR",
+                mainEntity: { id: 'amr', svg: `
+                    <svg width="180" height="180" viewBox="0 0 100 100">
+                        <rect x="20" y="25" width="60" height="50" rx="10" fill="#ffb300" stroke="#222" stroke-width="4"/>
+                        <rect x="25" y="30" width="50" height="30" fill="#8d6e63" id="cargo-box"/>
+                        <circle cx="35" cy="80" r="8" fill="#222" class="wheel-spin"/>
+                        <circle cx="65" cy="80" r="8" fill="#222" class="wheel-spin"/>
+                    </svg>`, pos: [20, 20], targetPos: [60, 20] },
+                hazard: { id: 'spill', svg: `
+                    <svg width="200" height="100" viewBox="0 0 200 100">
+                        <ellipse cx="100" cy="50" rx="80" ry="25" fill="rgba(255,0,0,0.4)" stroke="red"/>
+                    </svg>`, pos: [65, 30] },
+                meta: { tilt_angle: "15deg", floor_friction: "0.22", load_status: "UNSTABLE", spill: "DETECTED" },
+                desc: "Sensed metadata reports floor hazard. Decision Layer preventing traction loss and asset damage."
+            }
+        };
+
+        let currentMode = 'cobot';
+        let isWaiting = false;
+
+        function loadScenario(key) {
+            currentMode = key;
+            const sc = scenarioConfig[key];
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(`nav-${key}`).classList.add('active');
+            document.getElementById('active-title').innerText = sc.name;
+
+            const canvas = document.getElementById('sim-canvas');
+            canvas.innerHTML = '';
+            
+            // Add Entities at initial positions
+            createEntity(sc.mainEntity);
+            createEntity(sc.hazard);
+
+            resetUI();
+            addLog('auth', `SYSTEM: Syncing Governance Node for ${sc.name}.`);
+            setTimeout(startWorkflow, 3000);
+        }
+
+        function createEntity(data) {
+            const div = document.createElement('div');
+            div.id = data.id;
+            div.className = 'entity';
+            div.style.top = data.pos[0] + '%';
+            div.style.left = data.pos[1] + '%';
+            div.innerHTML = data.svg;
+            document.getElementById('sim-canvas').appendChild(div);
+        }
+
+        async function startWorkflow() {
+            if (isWaiting) return;
+            const sc = scenarioConfig[currentMode];
+
+            // 1. PREDICTIVE MOVEMENT (The actual moving part)
+            addLog('inf', `Inference: Calculating actuation trajectory.`);
+            const mainEl = document.getElementById(sc.mainEntity.id);
+            const path = document.getElementById('path-visual');
+            
+            // Show pathing
+            path.style.display = 'block';
+            path.style.top = (sc.mainEntity.pos[0] + 10) + '%';
+            path.style.left = (sc.mainEntity.pos[1] + 10) + '%';
+            path.style.width = '300px';
+            
+            // Move toward target
+            await sleep(1000);
+            mainEl.style.top = sc.mainEntity.targetPos[0] + '%';
+            mainEl.style.left = sc.mainEntity.targetPos[1] + '%';
+            
+            await sleep(5000);
+
+            // 2. SENSING
+            addLog('auth', `iCortx Sensing: Sweep triggered (Patent .834).`);
+            const sensor = document.getElementById('sensor-system');
+            sensor.style.display = 'block';
+            sensor.style.top = sc.mainEntity.targetPos[0] + '%';
+            sensor.style.left = sc.mainEntity.targetPos[1] + '%';
+            await sleep(4000);
+
+            // 3. METADATA & INTERCEPT
+            updateMeta(sc.meta);
+            addLog('auth', `CRITICAL: Safety violation in predictive path. Intercepting.`);
+            await sleep(4000);
+
+            showIntercept(sc);
+        }
+
+        function updateMeta(meta) {
+            const stack = document.getElementById('meta-stack');
+            stack.innerHTML = Object.entries(meta).map(([k,v]) => `
+                <div class="meta-card">
+                    <span style="color:#666">${k.toUpperCase()}</span>
+                    <span style="color:var(--primary); font-weight:700;">${v}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('auth-viz').innerHTML = `
+                <div style="padding:30px; border-radius:20px; border:2px solid var(--danger); background:rgba(255, 61, 0, 0.05);">
+                    <div style="font-weight:900; font-size:20px; color:var(--danger);">GOVERNANCE HALT</div>
+                    <div style="font-size:14px; color:#fff; margin-top:5px;">SUSPENDING PHYSICAL ACTUATION</div>
+                </div>
+            `;
+        }
+
+        function showIntercept(sc) {
+            isWaiting = true;
+            document.getElementById('intercept-screen').style.display = 'flex';
+            document.getElementById('intercept-text').innerText = sc.desc;
+            document.getElementById('intercept-tags').innerHTML = Object.entries(sc.meta).map(([k,v]) => `
+                <span class="meta-card" style="display:inline-flex; margin:10px;">${k}:${v}</span>
+            `).join('');
+        }
+
+        function resolve(auth) {
+            isWaiting = false;
+            document.getElementById('intercept-screen').style.display = 'none';
+            addLog('auth', `DECISION: ${auth ? 'AUTHORIZED_OVERRIDE' : 'EMERGENCY_STOP_SIGNED'}`);
+            if (auth) {
+                // Execute remaining movement
+                const main = document.getElementById(scenarioConfig[currentMode].mainEntity.id);
+                main.style.left = '90%';
+            }
+            setTimeout(() => loadScenario(currentMode), 10000);
+        }
+
+        function addLog(type, msg) {
+            const l = document.createElement('div');
+            l.style.padding = '15px 0';
+            l.style.borderBottom = '1px solid #1a1a1e';
+            l.innerHTML = `<span style="color:var(--primary); font-weight:700;">[${new Date().toLocaleTimeString()}]</span> ${msg}`;
+            document.getElementById(type === 'auth' ? 'auth-log' : 'inf-log').prepend(l);
+        }
+
+        function resetUI() {
+            document.getElementById('inf-log').innerHTML = '';
+            document.getElementById('auth-log').innerHTML = '';
+            document.getElementById('meta-stack').innerHTML = '';
+            document.getElementById('auth-viz').innerHTML = '';
+            document.getElementById('sensor-system').style.display = 'none';
+            document.getElementById('path-visual').style.display = 'none';
+        }
+
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+        window.onload = () => loadScenario('cobot');
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9fe74274de68b091',t:'MTc3OTIzNzMwNw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
